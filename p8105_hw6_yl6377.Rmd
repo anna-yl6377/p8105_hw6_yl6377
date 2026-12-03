@@ -7,6 +7,7 @@ output: github_document
 ```{r}
 library(tidyverse)
 library(broom)
+library(modelr)
 ```
 
 # Problem 1
@@ -120,8 +121,7 @@ city_results |>
 ```
 The plot compares the adjusted odds ratios for homicide resolution between male and female victims across cities. Cities are ordered by their estimated odds ratios. An odds ratio above 1 indicates higher odds of solving homicides involving male victims, whereas an odds ratio below 1 indicates lower odds, after adjusting for victim age and race. According to the plot, Albuquerque shows the highest OR while New York shows the lowest. Confidence intervals that include 1 indicate that the estimated association is not statistically distinguishable from no difference at the 95% confidence level. The width of the confidence intervals also reflects the precision of the estimates.
 
-
-#Problem 2
+# Problem 2
 ```{r}
 library(p8105.datasets)
 data("weather_df")
@@ -287,7 +287,7 @@ birthweight_model_data |>
   theme_minimal()
 ```
 
-# Cross Validation
+## Cross Validation
 ```{r}
 set.seed(123)
 
@@ -381,6 +381,7 @@ cv_results |>
   ) +
   theme_minimal()
 ```
+
 ### Model Development
 
 I developed a regression model using infant characteristics (head circumference, birth length, and sex), gestational age, and maternal factors (BMI, weight gain, age, and smoking). I also included an interaction between head circumference and birth length. Residuals were examined against fitted values to assess model fit.
