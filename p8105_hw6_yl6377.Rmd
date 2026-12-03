@@ -177,6 +177,7 @@ rsquared_results |>
   ) +
   theme_minimal()
 ```
+The bootstrap distribution of R-squared is approximately right-skewed, with most estimates concentrated around 0.941. The distribution is relatively narrow, suggesting that the estimated R-squared is relatively stable across bootstrap samples.
 
 ```{r}
 coefficient_results |>
@@ -190,6 +191,11 @@ coefficient_results |>
   ) +
   theme_minimal()
 ```
+The bootstrap distributions of the regression coefficients show the variability of the estimated associations between the predictors and maximum temperature.
+
+The distribution of the coefficient for tmin is approximately symmetric, centered around about 1.017. The distribution of the coefficient for prcp is approximately right-skewed, centered around -0.0055.
+
+The spread of each distribution reflects the uncertainty in the corresponding coefficient estimates. A narrower distribution indicates greater precision, while a wider distribution indicates greater variability.
 
 ```{r}
 rsquared_results |>
