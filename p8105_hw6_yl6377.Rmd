@@ -1,0 +1,114 @@
+---
+title: "p8105_hw6_yl6377"
+date: "2026-12-02"
+output: github_document
+---
+
+```{r}
+library(tidyverse)
+library(broom)
+
+homicide_df = read_csv(
+  "https://raw.githubusercontent.com/washingtonpost/data-homicides/master/homicide-data.csv"
+)
+```
+#Part 1: Data cleaning
+```{r}
+homicide_df = read_csv(
+  "https://raw.githubusercontent.com/washingtonpost/data-homicides/master/homicide-data.csv"
+)
+
+homicide_clean = homicide_df |>
+  mutate(
+    city_state = str_c(city, state, sep = ", "),
+    resolved = if_else(disposition == "Closed by arrest", 1, 0),
+    victim_age = as.numeric(victim_age),
+    victim_sex = factor(victim_sex, levels = c("Female", "Male")),
+    victim_race = factor(victim_race)
+  ) |>
+  drop_na(victim_age) |>
+  filter(
+    city_state != "Dallas, TX" &
+    city_state != "Phoenix, AZ" &
+    city_state != "Kansas City, MO" &
+    city_state != "Tulsa, AL",
+    victim_race == "White" | victim_race == "Black"
+  )
+```
+# Part 2: Logistic regression for Baltimore, MD
+```{r}
+baltimore_fit = homicide_clean |>
+  filter(city_state == "Baltimore, MD") |>
+  glm(
+    resolved ~ victim_age + victim_sex + victim_race,
+    data = _,
+    family = binomial()
+  )
+
+baltimore_result = baltimore_fit |>
+  tidy(conf.int = TRUE) |>
+  filter(term == "victim_sexMale") |>
+  mutate(
+    OR = exp(estimate),
+    CI_lower = exp(conf.low),
+    CI_upper = exp(conf.high)
+  ) |>
+  select(term, OR, CI_lower, CI_upper)
+
+baltimore_result
+```
+
+# Part 3: Logistic regression for each city
+```{r}
+city_results = homicide_clean |>
+  group_by(city_state) |>
+  nest() |>
+  mutate(
+    model = map(
+      data,
+      ~ glm(
+        resolved ~ victim_age + victim_sex + victim_race,
+        data = .x,
+        family = binomial()
+      )
+    ),
+    results = map(
+      model,
+      ~ tidy(.x, conf.int = TRUE)
+    )
+  ) |>
+  select(city_state, results) |>
+  unnest(results) |>
+  filter(term == "victim_sexMale") |>
+  mutate(
+    OR = exp(estimate),
+    CI_lower = exp(conf.low),
+    CI_upper = exp(conf.high)
+  ) |>
+  select(city_state, OR, CI_lower, CI_upper)
+```
+
+# Part 4: Plot
+```{r}
+city_results |>
+  mutate(
+    city_state = fct_reorder(city_state, OR)
+  ) |>
+  ggplot(aes(x = OR, y = city_state)) +
+  geom_point() +
+  geom_errorbar(
+    aes(xmin = CI_lower, xmax = CI_upper),
+    width = 0.2
+  ) +
+  geom_vline(
+    xintercept = 1,
+    linetype = "dashed",
+    color = "red"
+  ) +
+  labs(
+    title = "Adjusted Odds Ratios of Homicide Resolution",
+    x = "Adjusted Odds Ratio (Male vs Female)",
+    y = "City"
+  ) +
+  theme_minimal()
+```
