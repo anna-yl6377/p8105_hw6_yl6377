@@ -12,6 +12,8 @@ homicide_df = read_csv(
   "https://raw.githubusercontent.com/washingtonpost/data-homicides/master/homicide-data.csv"
 )
 ```
+
+Problem 1
 #Part 1: Data cleaning
 ```{r}
 homicide_df = read_csv(
@@ -111,4 +113,90 @@ city_results |>
     y = "City"
   ) +
   theme_minimal()
+```
+Problem 2
+```{r}
+library(p8105.datasets)
+data("weather_df")
+```
+
+```{r}
+weather_df = weather_df |>
+  drop_na(tmax, tmin, prcp)
+
+weather_fit = lm(
+  tmax ~ tmin + prcp,
+  data = weather_df
+)
+```
+
+```{r}
+set.seed(123)
+
+bootstrap_results = weather_df |>
+  modelr::bootstrap(n = 5000) |>
+  mutate(
+    model = map(
+      strap,
+      ~ lm(tmax ~ tmin + prcp, data = .x)
+    ),
+    glance_result = map(model, glance),
+    tidy_result = map(model, tidy)
+  )
+```
+
+```{r}
+rsquared_results = bootstrap_results |>
+  unnest(glance_result) |>
+  select(.id, r.squared)
+```
+
+```{r}
+coefficient_results = bootstrap_results |>
+  select(.id, tidy_result) |>
+  unnest(tidy_result) |>
+  filter(term != "(Intercept)") |>
+  select(.id, term, estimate)
+```
+
+```{r}
+rsquared_results |>
+  ggplot(aes(x = r.squared)) +
+  geom_density() +
+  labs(
+    title = "Bootstrap Distribution of R-squared",
+    x = "R-squared",
+    y = "Density"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+coefficient_results |>
+  ggplot(aes(x = estimate)) +
+  geom_density() +
+  facet_wrap(~ term, scales = "free") +
+  labs(
+    title = "Bootstrap Distributions of Regression Coefficients",
+    x = "Estimated Coefficient",
+    y = "Density"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+rsquared_results |>
+  summarise(
+    lower = quantile(r.squared, 0.025),
+    upper = quantile(r.squared, 0.975)
+  )
+```
+
+```{r}
+coefficient_results |>
+  group_by(term) |>
+  summarise(
+    lower = quantile(estimate, 0.025),
+    upper = quantile(estimate, 0.975)
+  )
 ```
